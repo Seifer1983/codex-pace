@@ -4,3 +4,6 @@
 !/README.md
 !/test.mjs
 !/.gitattributes
+!/docs/
+!/docs/screenshots/
+!/docs/screenshots/*.png
