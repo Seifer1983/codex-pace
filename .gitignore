@@ -2,6 +2,7 @@
 !/.gitignore
 !/plugin.js
 !/README.md
+!/LICENSE
 !/test.mjs
 !/.gitattributes
 !/docs/

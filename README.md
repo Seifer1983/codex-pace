@@ -1,8 +1,8 @@
 # Codex Pace
 
-**[Скачать Codex-Pace.zip](https://github.com/Seifer1983/codex-pace/releases/latest/download/Codex-Pace.zip)** · [Установка без Git](#установка-из-архива) · [Все версии](https://github.com/Seifer1983/codex-pace/releases)
+**[Скачать Codex-Pace.zip](https://github.com/Seifer1983/codex-pace/releases/latest/download/Codex-Pace.zip)** · [Установка без Git](#установка-из-архива) · [Все версии](https://github.com/Seifer1983/codex-pace/releases) · [Лицензия MIT](LICENSE)
 
-Codex Pace показывает **расход / план** в нижней строке Hermes Desktop. Например, `7д 40 / 59%` означает, что потрачено 40% недельного лимита, а по плану к этому моменту можно было потратить 59%.
+Codex Pace — плагин для Hermes Desktop. Он показывает **расход / план** в строке состояния. Например, `7д 40 / 59%` означает, что израсходовано 40% недельного лимита при плане 59%. Нажмите на индикатор, чтобы узнать, хватит ли лимита до сброса.
 
 **Индикатор в строке состояния**
 
@@ -16,11 +16,19 @@ Codex Pace показывает **расход / план** в нижней ст
 
 ## Как рассчитывается план
 
-Используется `model.options` профиля Hermes. Вход в OpenAI внутри плагина не нужен. Если аккаунт возвращает только неделю, второй лимит не рисуется. Плагин не складывает разные аккаунты. План — доля прошедшего времени периода; по желанию можно учитывать только будни в местном часовом поясе. Переключатель хранится на этом компьютере. Прогноз всегда использует средний расход за календарное время с начала периода. Это оценка, а не гарантия. Обычно запрос к Hermes идёт раз в минуту при активном окне, сервис кэширует данные.
+**План** показывает, какая часть периода уже прошла. Для недельного лимита можно учитывать только будни в местном часовом поясе. Настройка сохраняется на этом компьютере.
+
+**Прогноз** основан на среднем расходе с начала периода, включая выходные. Если темп работы изменится, прогноз тоже изменится.
+
+## Откуда берутся данные
+
+Подключите Codex в Hermes Desktop. Плагин получает лимиты через `model.options` активного профиля Hermes. Отдельный вход в OpenAI не нужен. Если Codex сообщает только недельный лимит, плагин не показывает пятичасовой. Квоты разных аккаунтов не суммируются.
+
+При активном окне плагин обычно проверяет данные раз в минуту. Hermes кэширует ответы, поэтому свежий расход может появиться с задержкой.
 
 ## Установка из архива
 
-1. [Скачайте Codex-Pace.zip](https://github.com/Seifer1983/codex-pace/releases/latest/download/Codex-Pace.zip). Для приватного репозитория войдите в GitHub под аккаунтом с доступом. Выбирайте именно `Codex-Pace.zip`, а не `Source code (zip)`.
+1. [Скачайте Codex-Pace.zip](https://github.com/Seifer1983/codex-pace/releases/latest/download/Codex-Pace.zip). Аккаунт GitHub не нужен. На странице релиза выбирайте `Codex-Pace.zip`, а не `Source code (zip)`.
 2. Распакуйте архив. Если Safari уже распаковал его в «Загрузках», этот шаг можно пропустить.
 3. Перенесите папку `codex-pace` целиком в папку плагинов **на компьютере с Hermes Desktop**. Если `desktop-plugins` ещё нет, создайте её. Если `codex-pace` уже есть, перейдите к [обновлению](#обновление).
 
@@ -42,13 +50,13 @@ mkdir -p "$d" && unzip -n "$HOME/Downloads/Codex-Pace.zip" -d "$d"
 
 ## Установка через Git
 
-Нужны Git и доступ к приватному репозиторию. В примерах используется GitHub CLI (`gh auth login` при необходимости). Команды используют помощник GitHub CLI только для этого репозитория. Desktop загружает код из локальной папки, не с удалённого сервера. Если папка уже существует, не клонируйте поверх неё. Для старой копии без Git сначала переместите её целиком за пределы `desktop-plugins` как резервную копию.
+Для клонирования достаточно Git. Выполните команду на компьютере с Hermes Desktop, даже если используете удалённый сервер. Если раньше устанавливали плагин из ZIP, сначала переместите папку `codex-pace` за пределы `desktop-plugins` и сохраните её как резервную копию.
 
 **macOS** (Terminal):
 
 ```sh
 d="${HERMES_HOME:-$HOME/.hermes}/desktop-plugins/codex-pace"
-git clone -c 'credential.https://github.com.helper=!gh auth git-credential' https://github.com/Seifer1983/codex-pace.git "$d"
+git clone https://github.com/Seifer1983/codex-pace.git "$d"
 ```
 
 **Windows** (PowerShell):
@@ -56,7 +64,7 @@ git clone -c 'credential.https://github.com.helper=!gh auth git-credential' http
 ```powershell
 $base = if ($env:HERMES_HOME) { $env:HERMES_HOME } else { Join-Path $env:LOCALAPPDATA 'hermes' }
 $d = Join-Path $base 'desktop-plugins\codex-pace'
-git clone -c 'credential.https://github.com.helper=!gh auth git-credential' https://github.com/Seifer1983/codex-pace.git $d
+git clone https://github.com/Seifer1983/codex-pace.git $d
 ```
 
 Папка должна называться `codex-pace`. Если индикатор не появился, откройте палитру команд Hermes → **Reload desktop plugins** и проверьте, что плагин включён.
@@ -72,3 +80,7 @@ git clone -c 'credential.https://github.com.helper=!gh auth git-credential' http
 ## Проверки
 
 `node --check plugin.js` и `node --test test.mjs` (Node.js 22+). Для самого плагина установка Node.js не требуется. После изменения интерфейса проверьте индикатор и всплывающую карточку в Hermes Desktop.
+
+## Лицензия
+
+[MIT](LICENSE) © 2026 Seifer1983. Плагин можно использовать, изменять и распространять, в том числе в коммерческих проектах. При распространении копий или существенных частей кода сохраняйте уведомление об авторских правах и текст лицензии.
