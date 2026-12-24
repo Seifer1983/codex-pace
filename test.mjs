@@ -29,6 +29,11 @@ test('provider selection: pending, stale and mixed pools never turn into live ga
  assert.deepEqual(select({usage:{last_known:{windows:[weekly]}}}).windows,[])
  assert.deepEqual(select({usage:{accounts:[{windows:[weekly]},{windows:[session]}]}}).windows,[])
 })
+test('the widest complete label fits; restore it when the bar expands',()=>{
+ const widths=[235,132,72,9]
+ assert.equal(typeof api.fitLabel,'function')
+ assert.deepEqual([250,140,132,131,75,25,250].map(w=>api.fitLabel(w,widths)),[0,1,1,2,2,3,0])
+})
 test('plugin registers a right chip',()=>{
  let chip;api.default.register({register:c=>chip=c});assert.equal(chip.area,'statusBar.right');assert.equal(api.default.id,'codex-pace')
 })

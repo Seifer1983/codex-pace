@@ -28,7 +28,7 @@ export function pace(windows,now,weekdays=false) {
 }
 
 import { host, useValue, useQuery, Popover, PopoverTrigger, PopoverContent } from '@hermes/plugin-sdk'
-import { createElement as h, useState } from 'react'
+import { createElement as h, useLayoutEffect, useRef, useState } from 'react'
 
 export function select(data){
   const row=data?.providers?.find(p=>p.slug==='openai-codex' && !p.is_user_defined && p.authenticated!==false)
@@ -57,6 +57,49 @@ function detail(r){
     h('div',{style:{...flex,color:muted}},h('span',null,`Осталось ${100-r.used}%`),h('span',null,r.end?'Сброс '+stamp(r.end):'Сброс неизвестен')),
     !r.full&&r.end&&h('div',{style:{marginTop:6}},r.eta?'Хватит примерно до '+stamp(r.eta):r.enough?'По прогнозу хватит до сброса':'Для прогноза пока мало данных'))
 }
+// Measure actual font metrics instead of guessing the space from the window width.
+export function fitLabel(available,widths){
+  const index=widths.findIndex(width=>width<=available)
+  return index<0?widths.length-1:index
+}
+
+// In the Portal shell the drag wrapper is the flex item, not the trigger.
+// Only our own wrapper may shrink. Leave the host and other chips untouched.
+const chipCSS=`[data-slot="portal-status-bar-items"] > [data-slot="portal-status-bar-chip"]:has(> button[data-codex-pace]) {
+  flex: 0 1000 auto !important; min-width: 22px;
+}`
+function StatusLabel({rows,waiting}){
+  const ref=useRef(null)
+  const [mode,setMode]=useState(0)
+  useLayoutEffect(()=>{
+    const box=ref.current
+    const variants=Array.from(box.children)
+    const measure=()=>setMode(fitLabel(box.getBoundingClientRect().width,
+      variants.map(el=>el.getBoundingClientRect().width)))
+    measure()
+    const observer=new ResizeObserver(measure)
+    observer.observe(box)
+    variants.forEach(el=>observer.observe(el))
+    return ()=>observer.disconnect()
+  },[])
+
+  const variant=(index,style,...children)=>h('span',{style:{gridArea:'1 / 1',
+    justifySelf:'center',display:'flex',alignItems:'center',width:'max-content',
+    visibility:mode===index?'visible':'hidden',...style}},...children)
+  const values=compact=>rows.map(r=>h('span',{key:r.short,style:{color:color(r)}},
+    compact?caption(r).replace(' / ','/'):'● '+caption(r)))
+  const status=waiting?'…':'—'
+  const worst=rows.find(r=>r.full||r.delta>5)??rows.find(r=>r.delta>0)??rows[0]
+  // All variants share one grid cell. Hiding a label never changes the preferred
+  // width, so resizing the bar cannot oscillate between two labels.
+  return h('span',{ref,'aria-hidden':true,style:{display:'grid',gridTemplateColumns:'minmax(0,1fr)',
+    alignItems:'center',overflow:'hidden',minWidth:0,fontWeight:600}},
+    variant(0,{gap:8},'Codex',rows.length?values(false):status),
+    variant(1,{gap:6,fontSize:11.5},rows.length?values(true):'Codex'),
+    variant(2,{flexDirection:'column',fontSize:10,lineHeight:'10px'},rows.length?values(true):'Codex'),
+    variant(3,{color:worst?color(worst):muted},rows.length?'C':status))
+}
+
 function Chip({ctx}){
   const connection=useValue(host.state.connectionId), profile=useValue(host.state.focusedSessionProfile), online=useValue(host.state.gateway)==='open'
   const [weekdays,setDays]=useState(()=>ctx.storage.get('weekdays',false)===true)
@@ -72,9 +115,10 @@ function Chip({ctx}){
   const msg=!online?'Нет подключения к Hermes':q.isError?'Не удалось получить данные Hermes':q.data?.message||(q.isFetching?'Получаем лимиты…':'Нет актуальных лимитов')
   const label=rows.length?rows.map(caption).join(' · '):msg
   return h(Popover,null,
+    h('style',null,chipCSS),
     h(PopoverTrigger,{asChild:true},h('button',{type:'button',title:'Codex · расход / план\n'+label,'aria-label':'Codex · расход / план: '+label,
-      style:{...flex,whiteSpace:'nowrap',fontSize:12,fontVariantNumeric:'tabular-nums',lineHeight:'19px',padding:'0 6px',borderRadius:5,cursor:'pointer',background:'var(--ui-stroke-secondary)'}},
-      h('span',{style:{fontWeight:600}},'Codex'),rows.length?rows.map(r=>h('span',{key:r.short,style:{color:color(r),fontWeight:600}},'● '+caption(r))):h('span',null,q.isFetching||q.data?.pending?'…':'—'))),
+      'data-codex-pace':'',style:{display:'grid',gridTemplateColumns:'minmax(0,1fr)',alignItems:'center',flex:'0 1000 auto',minWidth:22,maxWidth:'100%',whiteSpace:'nowrap',fontSize:12,fontVariantNumeric:'tabular-nums',lineHeight:'19px',padding:'0 5px',borderRadius:5,cursor:'pointer',background:'var(--ui-stroke-secondary)'}},
+      h(StatusLabel,{rows,waiting:q.isFetching||q.data?.pending}))),
     h(PopoverContent,{side:'top',align:'end',sideOffset:10,'aria-label':'Лимиты Codex',style:{width:'min(334px, 92vw)',padding:'14px 16px',fontSize:13,lineHeight:1.45,fontVariantNumeric:'tabular-nums'}},
       h('div',{style:{...flex,marginBottom:11}},h('strong',{style:{fontSize:15}},'Лимиты Codex'),h('button',{type:'button',style:{cursor:'pointer',color:muted},disabled:!online||q.isFetching,onClick:()=>q.refetch()},q.isFetching?'Обновление…':'↻ Обновить')),
       rows.length?rows.map(detail):h('div',{style:{padding:'10px 0'}},msg),
