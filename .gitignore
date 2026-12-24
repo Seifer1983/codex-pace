@@ -1,0 +1,6 @@
+*
+!/.gitignore
+!/plugin.js
+!/README.md
+!/test.mjs
+!/.gitattributes
